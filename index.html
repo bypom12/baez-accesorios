@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Báez Accesorios — Control de Stock, Precios y Ganancias</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f19;
+      color: #f8fafc;
+    }
+    .brand-font {
+      font-family: 'Cinzel', serif;
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #f3d078 0%, #d4af37 50%, #aa771c 100%);
+    }
+    .gold-text {
+      background: linear-gradient(135deg, #fceabb 0%, #d4af37 60%, #aa771c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .card-dark {
+      background-color: #131a2a;
+      border: 1px solid #1e293b;
+    }
+    input, select {
+      background-color: #0b0f19 !important;
+      border: 1px solid #334155 !important;
+      color: #f8fafc !important;
+    }
+    input:focus, select:focus {
+      outline: none !important;
+      border-color: #d4af37 !important;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="card-dark border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center text-slate-950 font-bold text-xl brand-font shadow-lg">
+          B
+        </div>
+        <div>
+          <h1 class="brand-font text-lg sm:text-xl font-bold tracking-wider gold-text">BÁEZ ACCESORIOS</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-400">
+            <span>Sistema POS & Inventario</span>
+            <span>•</span>
+            <span id="save-status" class="text-emerald-400 font-medium">Guardado localmente ✓</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Acciones de Respaldo -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
+          Exportar CSV
+        </button>
+        <button onclick="exportBackupJSON()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-amber-300 border border-amber-500/30 transition">
+          Descargar Respaldo
+        </button>
+        <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition cursor-pointer">
+          Cargar Respaldo
+          <input type="file" id="import-json" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+        </label>
+      </div>
+    </div>
+
+    <!-- Navegación -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto border-t border-slate-800/70">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-amber-400 text-amber-300 whitespace-nowrap">
+        Balance y Ganancias
+      </button>
+      <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
+        Inventario y Precios
+      </button>
+      <button onclick="switchTab('sales')" id="tab-sales" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
+        Registrar Venta
+      </button>
+      <button onclick="switchTab('expenses')" id="tab-expenses" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
+        Gastos Operativos
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-dark rounded-2xl p-5">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Ganancia Neta Real</p>
+          <p id="kpi-net-profit" class="text-2xl font-bold text-emerald-400 mt-1">0 Gs.</p>
+          <p id="kpi-net-margin" class="text-xs text-slate-400 mt-1">Margen neto: 0%</p>
+        </div>
+        <div class="card-dark rounded-2xl p-5">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Ingresos por Ventas</p>
+          <p id="kpi-revenue" class="text-2xl font-bold text-amber-300 mt-1">0 Gs.</p>
+          <p id="kpi-sales-count" class="text-xs text-slate-400 mt-1">0 ventas registradas</p>
+        </div>
+        <div class="card-dark rounded-2xl p-5">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Capital Invertido en Stock</p>
+          <p id="kpi-stock-cost" class="text-2xl font-bold text-sky-400 mt-1">0 Gs.</p>
+          <p id="kpi-stock-retail" class="text-xs text-slate-400 mt-1">Valor venta: 0 Gs.</p>
+        </div>
+        <div class="card-dark rounded-2xl p-5">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Gastos Operativos</p>
+          <p id="kpi-expenses" class="text-2xl font-bold text-rose-400 mt-1">0 Gs.</p>
+          <p id="kpi-cogs" class="text-xs text-slate-400 mt-1">Costo mercadería vendida: 0 Gs.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card-dark rounded-2xl p-5 lg:col-span-2">
+          <h2 class="text-base font-semibold text-slate-200 mb-4">Resumen Financiero (Guaraníes)</h2>
+          <div class="h-64">
+            <canvas id="financeChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card-dark rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-slate-200 mb-3">Alertas de Stock Bajo</h2>
+            <div id="low-stock-list" class="space-y-2.5 text-sm"></div>
+          </div>
+          <div class="pt-4 mt-4 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
+            <span>¿Querés reiniciar datos de fábrica?</span>
+            <button onclick="resetDemoData()" class="text-rose-400 hover:underline">Restaurar iniciales</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVENTARIO Y PRECIOS -->
+    <section id="view-inventory" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-100">Inventario y Precios Editables</h2>
+          <p class="text-xs text-slate-400">Modificá precios, costos o stock directamente. Todo se guarda al instante en este navegador.</p>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="search-input" onkeyup="renderInventory()" placeholder="Buscar producto o código..." class="px-3 py-2 rounded-xl text-sm w-full sm:w-64">
+          <button onclick="openProductModal()" class="gold-gradient text-slate-950 font-semibold px-4 py-2 rounded-xl text-sm whitespace-nowrap hover:opacity-95 transition">
+            + Nuevo Ítem
+          </button>
+        </div>
+      </div>
+
+      <div class="card-dark rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs uppercase text-slate-400 bg-slate-900/50">
+                <th class="py-3.5 px-4">Código</th>
+                <th class="py-3.5 px-4">Producto</th>
+                <th class="py-3.5 px-4 text-center">Stock Actual</th>
+                <th class="py-3.5 px-4 text-right">Costo (Gs.)</th>
+                <th class="py-3.5 px-4 text-right">Precio Venta (Gs.)</th>
+                <th class="py-3.5 px-4 text-right">Ganancia Unit.</th>
+                <th class="py-3.5 px-4 text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REGISTRAR VENTA -->
+    <section id="view-sales" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card-dark rounded-2xl p-5 h-fit">
+          <h2 class="text-base font-bold text-amber-300 mb-4">Nueva Venta Rápida</h2>
+          <form onsubmit="registerSale(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Producto</label>
+              <select id="sale-product" required onchange="updateSalePreview()" class="w-full px-3 py-2.5 rounded-xl text-sm"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Cantidad</label>
+                <input type="number" id="sale-qty" min="1" value="1" required oninput="updateSalePreview()" class="w-full px-3 py-2 rounded-xl text-sm">
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Método de Pago</label>
+                <select id="sale-payment" class="w-full px-3 py-2 rounded-xl text-sm">
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Transferencia">Transferencia</option>
+                  <option value="Tarjeta">Tarjeta</option>
+                  <option value="Billetera / QR">Billetera / QR</option>
+                </select>
+              </div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 space-y-1 text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Total a cobrar:</span>
+                <span id="sale-preview-total" class="font-bold text-amber-300">0 Gs.</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Ganancia neta:</span>
+                <span id="sale-preview-profit" class="font-semibold text-emerald-400">0 Gs.</span>
+              </div>
+            </div>
+            <button type="submit" class="w-full gold-gradient text-slate-950 font-bold py-2.5 rounded-xl text-sm hover:opacity-95 transition">
+              Confirmar Venta y Descontar Stock
+            </button>
+          </form>
+        </div>
+
+        <div class="card-dark rounded-2xl p-5 lg:col-span-2">
+          <h2 class="text-base font-bold text-slate-200 mb-4">Historial de Ventas</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                  <th class="py-3 px-3">Fecha</th>
+                  <th class="py-3 px-3">Producto</th>
+                  <th class="py-3 px-3 text-center">Cant.</th>
+                  <th class="py-3 px-3">Pago</th>
+                  <th class="py-3 px-3 text-right">Total</th>
+                  <th class="py-3 px-3 text-right">Ganancia</th>
+                  <th class="py-3 px-3 text-center"></th>
+                </tr>
+              </thead>
+              <tbody id="sales-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GASTOS OPERATIVOS -->
+    <section id="view-expenses" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card-dark rounded-2xl p-5 h-fit">
+          <h2 class="text-base font-bold text-rose-400 mb-4">Registrar Gasto</h2>
+          <form onsubmit="registerExpense(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Concepto / Detalle</label>
+              <input type="text" id="exp-desc" required placeholder="Ej: Publicidad Facebook Ads, Delivery..." class="w-full px-3 py-2 rounded-xl text-sm">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Categoría</label>
+              <select id="exp-cat" class="w-full px-3 py-2 rounded-xl text-sm">
+                <option value="Publicidad">Publicidad / Marketplace</option>
+                <option value="Envíos / Delivery">Envíos / Delivery</option>
+                <option value="Empaque / Bolsas">Empaque / Bolsas</option>
+                <option value="Servicios / Otros">Servicios / Otros</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Monto (Gs.)</label>
+              <input type="number" id="exp-amount" min="1000" step="500" required placeholder="50000" class="w-full px-3 py-2 rounded-xl text-sm">
+            </div>
+            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+              Agregar Gasto
+            </button>
+          </form>
+        </div>
+
+        <div class="card-dark rounded-2xl p-5 lg:col-span-2">
+          <h2 class="text-base font-bold text-slate-200 mb-4">Gastos Registrados</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                  <th class="py-3 px-3">Fecha</th>
+                  <th class="py-3 px-3">Concepto</th>
+                  <th class="py-3 px-3">Categoría</th>
+                  <th class="py-3 px-3 text-right">Monto</th>
+                  <th class="py-3 px-3 text-center"></th>
+                </tr>
+              </thead>
+              <tbody id="expenses-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL EDITAR / AGREGAR PRODUCTO -->
+  <div id="product-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-4 z-50">
+    <div class="card-dark rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="modal-title" class="text-lg font-bold text-amber-300">Editar Producto</h3>
+        <button onclick="closeProductModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="saveProductForm(event)" class="space-y-3.5">
+        <input type="hidden" id="prod-id">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Código</label>
+            <input type="text" id="prod-code" required placeholder="BA-006" class="w-full px-3 py-2 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Categoría</label>
+            <input type="text" id="prod-cat" required placeholder="Periféricos" class="w-full px-3 py-2 rounded-xl text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nombre del Producto</label>
+          <input type="text" id="prod-name" required placeholder="Ej: Mouse Logitech G203" class="w-full px-3 py-2 rounded-xl text-sm">
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Stock</label>
+            <input type="number" id="prod-stock" min="0" required class="w-full px-3 py-2 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Costo (Gs.)</label>
+            <input type="number" id="prod-cost" min="0" required class="w-full px-3 py-2 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Venta (Gs.)</label>
+            <input type="number" id="prod-price" min="0" required class="w-full px-3 py-2 rounded-xl text-sm">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl gold-gradient text-slate-950 font-bold text-sm">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'baez_accesorios_pos_v1';
+
+    const DEFAULT_DATA = {
+      products: [
+        { id: '1', code: 'BA-001', name: 'Mouse Gamer Logitech G203 Lightsync', category: 'Periféricos', stock: 5, cost: 105000, price: 150000 },
+        { id: '2', code: 'BA-002', name: 'Apple iPhone 13 Pro 256GB', category: 'Smartphones', stock: 2, cost: 4200000, price: 4950000 },
+        { id: '3', code: 'BA-003', name: 'Apple iPhone 13 128GB', category: 'Smartphones', stock: 3, cost: 3100000, price: 3700000 },
+        { id: '4', code: 'BA-004', name: 'Apple iPhone 16 Pro 256GB', category: 'Smartphones', stock: 1, cost: 7500000, price: 8600000 },
+        { id: '5', code: 'BA-005', name: 'Auriculares Gamer RGB 7.1', category: 'Audio', stock: 6, cost: 120000, price: 185000 }
+      ],
+      sales: [],
+      expenses: []
+    };
+
+    let state = loadState();
+    let chartInstance = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.products)) return parsed;
+        }
+      } catch (e) {
+        console.error('Error leyendo localStorage:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveState() {
+      const statusEl = document.getElementById('save-status');
+      statusEl.textContent = 'Guardando...';
+      statusEl.className = 'text-amber-300 font-medium';
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        setTimeout(() => {
+          statusEl.textContent = 'Guardado localmente ✓';
+          statusEl.className = 'text-emerald-400 font-medium';
+        }, 250);
+      } catch (e) {
+        statusEl.textContent = 'Error al guardar';
+        statusEl.className = 'text-rose-400 font-medium';
+      }
+      renderAll();
+    }
+
+    function formatGs(num) {
+      return Number(num || 0).toLocaleString('es-PY') + ' Gs.';
+    }
+
+    function switchTab(tab) {
+      ['dashboard', 'inventory', 'sales', 'expenses'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-' + t);
+        btn.classList.remove('border-amber-400', 'text-amber-300');
+        btn.classList.add('border-transparent', 'text-slate-400');
+      });
+      document.getElementById('view-' + tab).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-' + tab);
+      activeBtn.classList.add('border-amber-400', 'text-amber-300');
+      activeBtn.classList.remove('border-transparent', 'text-slate-400');
+      renderAll();
+    }
+
+    function renderInventory() {
+      const tbody = document.getElementById('inventory-tbody');
+      const query = (document.getElementById('search-input').value || '').toLowerCase();
+      tbody.innerHTML = '';
+
+      const filtered = state.products.filter(p =>
+        p.name.toLowerCase().includes(query) ||
+        p.code.toLowerCase().includes(query) ||
+        p.category.toLowerCase().includes(query)
+      );
+
+      filtered.forEach(p => {
+        const profit = p.price - p.cost;
+        const margin = p.price > 0 ? ((profit / p.price) * 100).toFixed(1) : 0;
+        const stockBadge = p.stock === 0
+          ? 'bg-rose-500/20 text-rose-400 border-rose-500/30'
+          : p.stock <= 2
+            ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+            : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/40 transition';
+        tr.innerHTML = `
+          <td class="py-3.5 px-4 font-mono text-xs text-amber-300">${p.code}</td>
+          <td class="py-3.5 px-4">
+            <div class="font-medium text-slate-100">${p.name}</div>
+            <div class="text-xs text-slate-400">${p.category}</div>
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="flex items-center justify-center gap-2">
+              <button onclick="adjustStock('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">-</button>
+              <span class="px-2.5 py-1 rounded-lg border text-xs font-bold min-w-[3rem] text-center ${stockBadge}">${p.stock} u.</span>
+              <button onclick="adjustStock('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">+</button>
+            </div>
+          </td>
+          <td class="py-3.5 px-4 text-right text-slate-300">${formatGs(p.cost)}</td>
+          <td class="py-3.5 px-4 text-right font-semibold text-amber-300">${formatGs(p.price)}</td>
+          <td class="py-3.5 px-4 text-right">
+            <div class="text-emerald-400 font-medium">${formatGs(profit)}</div>
+            <div class="text-[11px] text-slate-400">${margin}% margen</div>
+          </td>
+          <td class="py-3.5 px-4 text-center">
+            <div class="flex items-center justify-center gap-2">
+              <button onclick="openProductModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-300">Editar</button>
+              <button onclick="deleteProduct('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900/60 text-xs text-rose-400">Eliminar</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function adjustStock(id, delta) {
+      const item = state.products.find(p => p.id === id);
+      if (!item) return;
+      item.stock = Math.max(0, item.stock + delta);
+      saveState();
+    }
+
+    function openProductModal(id = null) {
+      const modal = document.getElementById('product-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (id) {
+        const p = state.products.find(x => x.id === id);
+        document.getElementById('modal-title').textContent = 'Editar Producto';
+        document.getElementById('prod-id').value = p.id;
+        document.getElementById('prod-code').value = p.code;
+        document.getElementById('prod-cat').value = p.category;
+        document.getElementById('prod-name').value = p.name;
+        document.getElementById('prod-stock').value = p.stock;
+        document.getElementById('prod-cost').value = p.cost;
+        document.getElementById('prod-price').value = p.price;
+      } else {
+        document.getElementById('modal-title').textContent = 'Agregar Nuevo Producto';
+        document.getElementById('prod-id').value = '';
+        document.getElementById('prod-code').value = 'BA-00' + (state.products.length + 1);
+        document.getElementById('prod-cat').value = 'Accesorios';
+        document.getElementById('prod-name').value = '';
+        document.getElementById('prod-stock').value = 1;
+        document.getElementById('prod-cost').value = '';
+        document.getElementById('prod-price').value = '';
+      }
+    }
+
+    function closeProductModal() {
+      const modal = document.getElementById('product-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveProductForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const productData = {
+        id: id || String(Date.now()),
+        code: document.getElementById('prod-code').value.trim(),
+        category: document.getElementById('prod-cat').value.trim(),
+        name: document.getElementById('prod-name').value.trim(),
+        stock: parseInt(document.getElementById('prod-stock').value, 10) || 0,
+        cost: parseInt(document.getElementById('prod-cost').value, 10) || 0,
+        price: parseInt(document.getElementById('prod-price').value, 10) || 0
+      };
+
+      if (id) {
+        const idx = state.products.findIndex(p => p.id === id);
+        if (idx !== -1) state.products[idx] = productData;
+      } else {
+        state.products.push(productData);
+      }
+
+      closeProductModal();
+      saveState();
+    }
+
+    function deleteProduct(id) {
+      if (!confirm('¿Seguro que querés eliminar este producto?')) return;
+      state.products = state.products.filter(p => p.id !== id);
+      saveState();
+    }
+
+    function populateSaleSelect() {
+      const select = document.getElementById('sale-product');
+      const currentVal = select.value;
+      select.innerHTML = '';
+      state.products.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.code} - ${p.name} (Stock: ${p.stock} | ${formatGs(p.price)})`;
+        select.appendChild(opt);
+      });
+      if (currentVal && state.products.some(p => p.id === currentVal)) {
+        select.value = currentVal;
+      }
+      updateSalePreview();
+    }
+
+    function updateSalePreview() {
+      const prodId = document.getElementById('sale-product').value;
+      const qty = parseInt(document.getElementById('sale-qty').value, 10) || 0;
+      const p = state.products.find(x => x.id === prodId);
+      if (!p) {
+        document.getElementById('sale-preview-total').textContent = '0 Gs.';
+        document.getElementById('sale-preview-profit').textContent = '0 Gs.';
+        return;
+      }
+      const total = p.price * qty;
+      const profit = (p.price - p.cost) * qty;
+      document.getElementById('sale-preview-total').textContent = formatGs(total);
+      document.getElementById('sale-preview-profit').textContent = formatGs(profit);
+    }
+
+    function registerSale(e) {
+      e.preventDefault();
+      const prodId = document.getElementById('sale-product').value;
+      const qty = parseInt(document.getElementById('sale-qty').value, 10) || 0;
+      const payment = document.getElementById('sale-payment').value;
+      const p = state.products.find(x => x.id === prodId);
+
+      if (!p) return;
+      if (qty > p.stock) {
+        alert(`No hay suficiente stock. Disponible: ${p.stock} unidades.`);
+        return;
+      }
+
+      p.stock -= qty;
+      state.sales.unshift({
+        id: String(Date.now()),
+        date: new Date().toLocaleDateString('es-PY'),
+        productId: p.id,
+        productName: p.name,
+        qty,
+        payment,
+        total: p.price * qty,
+        costTotal: p.cost * qty,
+        profit: (p.price - p.cost) * qty
+      });
+
+      document.getElementById('sale-qty').value = 1;
+      saveState();
+    }
+
+    function deleteSale(id) {
+      const idx = state.sales.findIndex(s => s.id === id);
+      if (idx === -1) return;
+      const sale = state.sales[idx];
+      const prod = state.products.find(p => p.id === sale.productId);
+      if (prod) prod.stock += sale.qty;
+      state.sales.splice(idx, 1);
+      saveState();
+    }
+
+    function renderSales() {
+      const tbody = document.getElementById('sales-tbody');
+      tbody.innerHTML = '';
+      if (state.sales.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500 text-xs">Aún no hay ventas registradas.</td></tr>';
+        return;
+      }
+      state.sales.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-3 px-3 text-xs text-slate-400">${s.date}</td>
+          <td class="py-3 px-3 font-medium text-slate-200">${s.productName}</td>
+          <td class="py-3 px-3 text-center">${s.qty}</td>
+          <td class="py-3 px-3 text-xs text-slate-300">${s.payment}</td>
+          <td class="py-3 px-3 text-right font-semibold text-amber-300">${formatGs(s.total)}</td>
+          <td class="py-3 px-3 text-right font-semibold text-emerald-400">+${formatGs(s.profit)}</td>
+          <td class="py-3 px-3 text-center">
+            <button onclick="deleteSale('${s.id}')" title="Anular venta" class="text-xs text-rose-400 hover:underline">Anular</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function registerExpense(e) {
+      e.preventDefault();
+      const desc = document.getElementById('exp-desc').value.trim();
+      const category = document.getElementById('exp-cat').value;
+      const amount = parseInt(document.getElementById('exp-amount').value, 10) || 0;
+
+      state.expenses.unshift({
+        id: String(Date.now()),
+        date: new Date().toLocaleDateString('es-PY'),
+        desc,
+        category,
+        amount
+      });
+
+      document.getElementById('exp-desc').value = '';
+      document.getElementById('exp-amount').value = '';
+      saveState();
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function renderExpenses() {
+      const tbody = document.getElementById('expenses-tbody');
+      tbody.innerHTML = '';
+      if (state.expenses.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-500 text-xs">No hay gastos operativos cargados.</td></tr>';
+        return;
+      }
+      state.expenses.forEach(ex => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-3 px-3 text-xs text-slate-400">${ex.date}</td>
+          <td class="py-3 px-3 font-medium text-slate-200">${ex.desc}</td>
+          <td class="py-3 px-3 text-xs text-slate-400">${ex.category}</td>
+          <td class="py-3 px-3 text-right font-semibold text-rose-400">-${formatGs(ex.amount)}</td>
+          <td class="py-3 px-3 text-center">
+            <button onclick="deleteExpense('${ex.id}')" class="text-xs text-slate-400 hover:text-rose-400">Eliminar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDashboard() {
+      const totalRevenue = state.sales.reduce((acc, s) => acc + s.total, 0);
+      const totalCogs = state.sales.reduce((acc, s) => acc + s.costTotal, 0);
+      const grossProfit = totalRevenue - totalCogs;
+      const totalExpenses = state.expenses.reduce((acc, e) => acc + e.amount, 0);
+      const netProfit = grossProfit - totalExpenses;
+      const netMargin = totalRevenue > 0 ? ((netProfit / totalRevenue) * 100).toFixed(1) : 0;
+
+      const stockCost = state.products.reduce((acc, p) => acc + (p.cost * p.stock), 0);
+      const stockRetail = state.products.reduce((acc, p) => acc + (p.price * p.stock), 0);
+
+      document.getElementById('kpi-net-profit').textContent = formatGs(netProfit);
+      document.getElementById('kpi-net-margin').textContent = `Margen neto: ${netMargin}%`;
+      document.getElementById('kpi-revenue').textContent = formatGs(totalRevenue);
+      document.getElementById('kpi-sales-count').textContent = `${state.sales.length} ventas registradas`;
+      document.getElementById('kpi-stock-cost').textContent = formatGs(stockCost);
+      document.getElementById('kpi-stock-retail').textContent = `Valor venta: ${formatGs(stockRetail)}`;
+      document.getElementById('kpi-expenses').textContent = formatGs(totalExpenses);
+      document.getElementById('kpi-cogs').textContent = `Costo mercadería vendida: ${formatGs(totalCogs)}`;
+
+      // Alertas de stock
+      const lowList = document.getElementById('low-stock-list');
+      const alerts = state.products.filter(p => p.stock <= 2);
+      if (alerts.length === 0) {
+        lowList.innerHTML = '<p class="text-emerald-400 text-xs">Todo el inventario tiene stock saludable.</p>';
+      } else {
+        lowList.innerHTML = alerts.map(p => `
+          <div class="flex items-center justify-between bg-slate-900/80 border border-slate-800 px-3 py-2 rounded-xl">
+            <span class="text-slate-200 truncate pr-2">${p.name}</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded ${p.stock === 0 ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-300'}">
+              ${p.stock === 0 ? 'Agotado' : p.stock + ' u.'}
+            </span>
+          </div>
+        `).join('');
+      }
+
+      // Chart
+      const ctx = document.getElementById('financeChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Ingresos', 'Costo Mercadería', 'Gastos', 'Ganancia Neta', 'Capital en Stock'],
+          datasets: [{
+            label: 'Monto (Gs.)',
+            data: [totalRevenue, totalCogs, totalExpenses, netProfit, stockCost],
+            backgroundColor: ['#fbbf24', '#38bdf8', '#f43f5e', '#34d399', '#a78bfa'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              ticks: { color: '#94a3b8' },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+            },
+            x: {
+              ticks: { color: '#cbd5e1' },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function exportCSV() {
+      let csv = 'Codigo,Producto,Categoria,Stock,Costo_Gs,Precio_Venta_Gs,Ganancia_Unitaria_Gs\n';
+      state.products.forEach(p => {
+        csv += `"${p.code}","${p.name}","${p.category}",${p.stock},${p.cost},${p.price},${p.price - p.cost}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'baez_accesorios_inventario.csv';
+      a.click();
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'respaldo_baez_accesorios.json';
+      a.click();
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const imported = JSON.parse(evt.target.result);
+          if (imported && Array.isArray(imported.products)) {
+            state = imported;
+            saveState();
+            alert('Respaldo restaurado correctamente.');
+          }
+        } catch (err) {
+          alert('El archivo seleccionado no es un respaldo válido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDemoData() {
+      if (!confirm('¿Restaurar los 5 productos iniciales y borrar ventas/gastos?')) return;
+      state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      saveState();
+    }
+
+    function renderAll() {
+      renderInventory();
+      populateSaleSelect();
+      renderSales();
+      renderExpenses();
+      renderDashboard();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
