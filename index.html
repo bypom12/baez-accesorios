@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Báez Accesorios — Control de Stock, Precios y Ganancias</title>
+  <title>Báez Accesorios — Acceso Privado</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -52,252 +52,323 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Header -->
-  <header class="card-dark border-b border-slate-800 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center text-slate-950 font-bold text-xl brand-font shadow-lg">
+  <!-- PANTALLA DE LOGIN / BLOQUEO -->
+  <div id="auth-screen" class="fixed inset-0 bg-[#0b0f19] z-50 flex items-center justify-center p-4">
+    <div class="card-dark rounded-2xl max-w-md w-full p-7 space-y-6 shadow-2xl border border-amber-500/20">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl gold-gradient flex items-center justify-center text-slate-950 font-bold text-2xl brand-font shadow-lg">
           B
         </div>
-        <div>
-          <h1 class="brand-font text-lg sm:text-xl font-bold tracking-wider gold-text">BÁEZ ACCESORIOS</h1>
-          <div class="flex items-center gap-2 text-xs text-slate-400">
-            <span>Sistema POS & Inventario</span>
-            <span>•</span>
-            <span id="save-status" class="text-emerald-400 font-medium">Guardado localmente ✓</span>
-          </div>
-        </div>
+        <h1 class="brand-font text-2xl font-bold tracking-wider gold-text">BÁEZ ACCESORIOS</h1>
+        <p id="auth-subtitle" class="text-xs text-slate-400">Acceso exclusivo para administrador</p>
       </div>
 
-      <!-- Acciones de Respaldo -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
-          Exportar CSV
+      <!-- Formulario de Login -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Usuario</label>
+          <input type="text" id="login-user" required autocomplete="username" placeholder="Tu usuario" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Contraseña</label>
+          <input type="password" id="login-pass" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+        </div>
+        <p id="login-error" class="text-xs text-rose-400 hidden">Usuario o contraseña incorrectos.</p>
+        <button type="submit" class="w-full gold-gradient text-slate-950 font-bold py-2.5 rounded-xl text-sm hover:opacity-95 transition">
+          Ingresar al Panel
         </button>
-        <button onclick="exportBackupJSON()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-amber-300 border border-amber-500/30 transition">
-          Descargar Respaldo
+      </form>
+
+      <!-- Formulario de Configuración Inicial de Clave (si es la primera vez o se cambia) -->
+      <form id="setup-form" onsubmit="handleSetup(event)" class="space-y-4 hidden">
+        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">
+          Configurá tu usuario y contraseña privada por primera vez para proteger tu inventario y balance.
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Creá tu Usuario</label>
+          <input type="text" id="setup-user" required placeholder="Ej: alejandro" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Creá tu Contraseña</label>
+          <input type="password" id="setup-pass" required minlength="4" placeholder="Mínimo 4 caracteres" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Confirmar Contraseña</label>
+          <input type="password" id="setup-pass2" required minlength="4" placeholder="Repetí tu contraseña" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+        </div>
+        <p id="setup-error" class="text-xs text-rose-400 hidden">Las contraseñas no coinciden.</p>
+        <button type="submit" class="w-full gold-gradient text-slate-950 font-bold py-2.5 rounded-xl text-sm hover:opacity-95 transition">
+          Guardar Clave y Entrar
         </button>
-        <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition cursor-pointer">
-          Cargar Respaldo
-          <input type="file" id="import-json" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+      </form>
+
+      <div class="border-t border-slate-800 pt-4 text-center space-y-2">
+        <p class="text-[11px] text-slate-500">
+          ¿Entraste desde otro navegador o dispositivo? Podés restaurar tu archivo de respaldo protegido:
+        </p>
+        <label class="inline-block px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-amber-300 border border-amber-500/30 transition cursor-pointer">
+          Cargar Respaldo (.json)
+          <input type="file" accept=".json" class="hidden" onchange="importBackupFromLogin(event)">
         </label>
       </div>
     </div>
+  </div>
 
-    <!-- Navegación -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto border-t border-slate-800/70">
-      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-amber-400 text-amber-300 whitespace-nowrap">
-        Balance y Ganancias
-      </button>
-      <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
-        Inventario y Precios
-      </button>
-      <button onclick="switchTab('sales')" id="tab-sales" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
-        Registrar Venta
-      </button>
-      <button onclick="switchTab('expenses')" id="tab-expenses" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
-        Gastos Operativos
-      </button>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-
-    <!-- TAB 1: DASHBOARD -->
-    <section id="view-dashboard" class="space-y-6">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="card-dark rounded-2xl p-5">
-          <p class="text-xs uppercase tracking-wider text-slate-400">Ganancia Neta Real</p>
-          <p id="kpi-net-profit" class="text-2xl font-bold text-emerald-400 mt-1">0 Gs.</p>
-          <p id="kpi-net-margin" class="text-xs text-slate-400 mt-1">Margen neto: 0%</p>
-        </div>
-        <div class="card-dark rounded-2xl p-5">
-          <p class="text-xs uppercase tracking-wider text-slate-400">Ingresos por Ventas</p>
-          <p id="kpi-revenue" class="text-2xl font-bold text-amber-300 mt-1">0 Gs.</p>
-          <p id="kpi-sales-count" class="text-xs text-slate-400 mt-1">0 ventas registradas</p>
-        </div>
-        <div class="card-dark rounded-2xl p-5">
-          <p class="text-xs uppercase tracking-wider text-slate-400">Capital Invertido en Stock</p>
-          <p id="kpi-stock-cost" class="text-2xl font-bold text-sky-400 mt-1">0 Gs.</p>
-          <p id="kpi-stock-retail" class="text-xs text-slate-400 mt-1">Valor venta: 0 Gs.</p>
-        </div>
-        <div class="card-dark rounded-2xl p-5">
-          <p class="text-xs uppercase tracking-wider text-slate-400">Gastos Operativos</p>
-          <p id="kpi-expenses" class="text-2xl font-bold text-rose-400 mt-1">0 Gs.</p>
-          <p id="kpi-cogs" class="text-xs text-slate-400 mt-1">Costo mercadería vendida: 0 Gs.</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="card-dark rounded-2xl p-5 lg:col-span-2">
-          <h2 class="text-base font-semibold text-slate-200 mb-4">Resumen Financiero (Guaraníes)</h2>
-          <div class="h-64">
-            <canvas id="financeChart"></canvas>
+  <!-- APLICACIÓN PRINCIPAL (OCULTA HASTA INICIAR SESIÓN) -->
+  <div id="app-container" class="hidden min-h-screen flex-col">
+    <!-- Header -->
+    <header class="card-dark border-b border-slate-800 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center text-slate-950 font-bold text-xl brand-font shadow-lg">
+            B
           </div>
-        </div>
-
-        <div class="card-dark rounded-2xl p-5 flex flex-col justify-between">
           <div>
-            <h2 class="text-base font-semibold text-slate-200 mb-3">Alertas de Stock Bajo</h2>
-            <div id="low-stock-list" class="space-y-2.5 text-sm"></div>
-          </div>
-          <div class="pt-4 mt-4 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
-            <span>¿Querés reiniciar datos de fábrica?</span>
-            <button onclick="resetDemoData()" class="text-rose-400 hover:underline">Restaurar iniciales</button>
+            <h1 class="brand-font text-lg sm:text-xl font-bold tracking-wider gold-text">BÁEZ ACCESORIOS</h1>
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+              <span id="active-user-label" class="text-slate-300 font-medium">Admin</span>
+              <span>•</span>
+              <span id="save-status" class="text-emerald-400 font-medium">Guardado automáticamente ✓</span>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- TAB 2: INVENTARIO Y PRECIOS -->
-    <section id="view-inventory" class="hidden space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-bold text-slate-100">Inventario y Precios Editables</h2>
-          <p class="text-xs text-slate-400">Modificá precios, costos o stock directamente. Todo se guarda al instante en este navegador.</p>
-        </div>
-        <div class="flex gap-2">
-          <input type="text" id="search-input" onkeyup="renderInventory()" placeholder="Buscar producto o código..." class="px-3 py-2 rounded-xl text-sm w-full sm:w-64">
-          <button onclick="openProductModal()" class="gold-gradient text-slate-950 font-semibold px-4 py-2 rounded-xl text-sm whitespace-nowrap hover:opacity-95 transition">
-            + Nuevo Ítem
+        <!-- Acciones de Respaldo y Seguridad -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
+            Exportar CSV
+          </button>
+          <button onclick="exportBackupJSON()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-amber-300 border border-amber-500/30 transition">
+            Guardar Respaldo
+          </button>
+          <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition cursor-pointer">
+            Cargar Respaldo
+            <input type="file" id="import-json" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+          </label>
+          <button onclick="openPasswordModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-sky-300 border border-sky-500/30 transition">
+            Cambiar Clave
+          </button>
+          <button onclick="logout()" class="px-3 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-xs font-medium text-rose-300 border border-rose-500/30 transition">
+            Bloquear / Salir
           </button>
         </div>
       </div>
 
-      <div class="card-dark rounded-2xl overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-800 text-xs uppercase text-slate-400 bg-slate-900/50">
-                <th class="py-3.5 px-4">Código</th>
-                <th class="py-3.5 px-4">Producto</th>
-                <th class="py-3.5 px-4 text-center">Stock Actual</th>
-                <th class="py-3.5 px-4 text-right">Costo (Gs.)</th>
-                <th class="py-3.5 px-4 text-right">Precio Venta (Gs.)</th>
-                <th class="py-3.5 px-4 text-right">Ganancia Unit.</th>
-                <th class="py-3.5 px-4 text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="inventory-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
-          </table>
-        </div>
+      <!-- Navegación -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto border-t border-slate-800/70">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-amber-400 text-amber-300 whitespace-nowrap">
+          Balance y Ganancias
+        </button>
+        <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
+          Inventario y Precios
+        </button>
+        <button onclick="switchTab('sales')" id="tab-sales" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
+          Registrar Venta
+        </button>
+        <button onclick="switchTab('expenses')" id="tab-expenses" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
+          Gastos Operativos
+        </button>
       </div>
-    </section>
+    </header>
 
-    <!-- TAB 3: REGISTRAR VENTA -->
-    <section id="view-sales" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="card-dark rounded-2xl p-5 h-fit">
-          <h2 class="text-base font-bold text-amber-300 mb-4">Nueva Venta Rápida</h2>
-          <form onsubmit="registerSale(event)" class="space-y-4">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Producto</label>
-              <select id="sale-product" required onchange="updateSalePreview()" class="w-full px-3 py-2.5 rounded-xl text-sm"></select>
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="view-dashboard" class="space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-dark rounded-2xl p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Ganancia Neta Real</p>
+            <p id="kpi-net-profit" class="text-2xl font-bold text-emerald-400 mt-1">0 Gs.</p>
+            <p id="kpi-net-margin" class="text-xs text-slate-400 mt-1">Margen neto: 0%</p>
+          </div>
+          <div class="card-dark rounded-2xl p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Ingresos por Ventas</p>
+            <p id="kpi-revenue" class="text-2xl font-bold text-amber-300 mt-1">0 Gs.</p>
+            <p id="kpi-sales-count" class="text-xs text-slate-400 mt-1">0 ventas registradas</p>
+          </div>
+          <div class="card-dark rounded-2xl p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Capital Invertido en Stock</p>
+            <p id="kpi-stock-cost" class="text-2xl font-bold text-sky-400 mt-1">0 Gs.</p>
+            <p id="kpi-stock-retail" class="text-xs text-slate-400 mt-1">Valor venta: 0 Gs.</p>
+          </div>
+          <div class="card-dark rounded-2xl p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Gastos Operativos</p>
+            <p id="kpi-expenses" class="text-2xl font-bold text-rose-400 mt-1">0 Gs.</p>
+            <p id="kpi-cogs" class="text-xs text-slate-400 mt-1">Costo mercadería vendida: 0 Gs.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card-dark rounded-2xl p-5 lg:col-span-2">
+            <h2 class="text-base font-semibold text-slate-200 mb-4">Resumen Financiero (Guaraníes)</h2>
+            <div class="h-64">
+              <canvas id="financeChart"></canvas>
             </div>
-            <div class="grid grid-cols-2 gap-3">
+          </div>
+
+          <div class="card-dark rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-slate-200 mb-3">Alertas de Stock Bajo</h2>
+              <div id="low-stock-list" class="space-y-2.5 text-sm"></div>
+            </div>
+            <div class="pt-4 mt-4 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
+              <span>¿Reiniciar productos de ejemplo?</span>
+              <button onclick="resetDemoData()" class="text-rose-400 hover:underline">Restaurar iniciales</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: INVENTARIO Y PRECIOS -->
+      <section id="view-inventory" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-100">Inventario y Precios Editables</h2>
+            <p class="text-xs text-slate-400">Modificá precios, costos o stock directamente. Cada cambio se guarda automáticamente.</p>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="search-input" onkeyup="renderInventory()" placeholder="Buscar producto o código..." class="px-3 py-2 rounded-xl text-sm w-full sm:w-64">
+            <button onclick="openProductModal()" class="gold-gradient text-slate-950 font-semibold px-4 py-2 rounded-xl text-sm whitespace-nowrap hover:opacity-95 transition">
+              + Nuevo Ítem
+            </button>
+          </div>
+        </div>
+
+        <div class="card-dark rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400 bg-slate-900/50">
+                  <th class="py-3.5 px-4">Código</th>
+                  <th class="py-3.5 px-4">Producto</th>
+                  <th class="py-3.5 px-4 text-center">Stock Actual</th>
+                  <th class="py-3.5 px-4 text-right">Costo (Gs.)</th>
+                  <th class="py-3.5 px-4 text-right">Precio Venta (Gs.)</th>
+                  <th class="py-3.5 px-4 text-right">Ganancia Unit.</th>
+                  <th class="py-3.5 px-4 text-center">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: REGISTRAR VENTA -->
+      <section id="view-sales" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card-dark rounded-2xl p-5 h-fit">
+            <h2 class="text-base font-bold text-amber-300 mb-4">Nueva Venta Rápida</h2>
+            <form onsubmit="registerSale(event)" class="space-y-4">
               <div>
-                <label class="block text-xs text-slate-400 mb-1">Cantidad</label>
-                <input type="number" id="sale-qty" min="1" value="1" required oninput="updateSalePreview()" class="w-full px-3 py-2 rounded-xl text-sm">
+                <label class="block text-xs text-slate-400 mb-1">Producto</label>
+                <select id="sale-product" required onchange="updateSalePreview()" class="w-full px-3 py-2.5 rounded-xl text-sm"></select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1">Cantidad</label>
+                  <input type="number" id="sale-qty" min="1" value="1" required oninput="updateSalePreview()" class="w-full px-3 py-2 rounded-xl text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1">Método de Pago</label>
+                  <select id="sale-payment" class="w-full px-3 py-2 rounded-xl text-sm">
+                    <option value="Efectivo">Efectivo</option>
+                    <option value="Transferencia">Transferencia</option>
+                    <option value="Tarjeta">Tarjeta</option>
+                    <option value="Billetera / QR">Billetera / QR</option>
+                  </select>
+                </div>
+              </div>
+              <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 space-y-1 text-sm">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Total a cobrar:</span>
+                  <span id="sale-preview-total" class="font-bold text-amber-300">0 Gs.</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Ganancia neta:</span>
+                  <span id="sale-preview-profit" class="font-semibold text-emerald-400">0 Gs.</span>
+                </div>
+              </div>
+              <button type="submit" class="w-full gold-gradient text-slate-950 font-bold py-2.5 rounded-xl text-sm hover:opacity-95 transition">
+                Confirmar Venta y Descontar Stock
+              </button>
+            </form>
+          </div>
+
+          <div class="card-dark rounded-2xl p-5 lg:col-span-2">
+            <h2 class="text-base font-bold text-slate-200 mb-4">Historial de Ventas</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <th class="py-3 px-3">Fecha</th>
+                    <th class="py-3 px-3">Producto</th>
+                    <th class="py-3 px-3 text-center">Cant.</th>
+                    <th class="py-3 px-3">Pago</th>
+                    <th class="py-3 px-3 text-right">Total</th>
+                    <th class="py-3 px-3 text-right">Ganancia</th>
+                    <th class="py-3 px-3 text-center"></th>
+                  </tr>
+                </thead>
+                <tbody id="sales-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: GASTOS OPERATIVOS -->
+      <section id="view-expenses" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card-dark rounded-2xl p-5 h-fit">
+            <h2 class="text-base font-bold text-rose-400 mb-4">Registrar Gasto</h2>
+            <form onsubmit="registerExpense(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Concepto / Detalle</label>
+                <input type="text" id="exp-desc" required placeholder="Ej: Publicidad Facebook Ads, Delivery..." class="w-full px-3 py-2 rounded-xl text-sm">
               </div>
               <div>
-                <label class="block text-xs text-slate-400 mb-1">Método de Pago</label>
-                <select id="sale-payment" class="w-full px-3 py-2 rounded-xl text-sm">
-                  <option value="Efectivo">Efectivo</option>
-                  <option value="Transferencia">Transferencia</option>
-                  <option value="Tarjeta">Tarjeta</option>
-                  <option value="Billetera / QR">Billetera / QR</option>
+                <label class="block text-xs text-slate-400 mb-1">Categoría</label>
+                <select id="exp-cat" class="w-full px-3 py-2 rounded-xl text-sm">
+                  <option value="Publicidad">Publicidad / Marketplace</option>
+                  <option value="Envíos / Delivery">Envíos / Delivery</option>
+                  <option value="Empaque / Bolsas">Empaque / Bolsas</option>
+                  <option value="Servicios / Otros">Servicios / Otros</option>
                 </select>
               </div>
-            </div>
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 space-y-1 text-sm">
-              <div class="flex justify-between">
-                <span class="text-slate-400">Total a cobrar:</span>
-                <span id="sale-preview-total" class="font-bold text-amber-300">0 Gs.</span>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Monto (Gs.)</label>
+                <input type="number" id="exp-amount" min="1000" step="500" required placeholder="50000" class="w-full px-3 py-2 rounded-xl text-sm">
               </div>
-              <div class="flex justify-between">
-                <span class="text-slate-400">Ganancia neta:</span>
-                <span id="sale-preview-profit" class="font-semibold text-emerald-400">0 Gs.</span>
-              </div>
-            </div>
-            <button type="submit" class="w-full gold-gradient text-slate-950 font-bold py-2.5 rounded-xl text-sm hover:opacity-95 transition">
-              Confirmar Venta y Descontar Stock
-            </button>
-          </form>
-        </div>
+              <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+                Agregar Gasto
+              </button>
+            </form>
+          </div>
 
-        <div class="card-dark rounded-2xl p-5 lg:col-span-2">
-          <h2 class="text-base font-bold text-slate-200 mb-4">Historial de Ventas</h2>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
-                  <th class="py-3 px-3">Fecha</th>
-                  <th class="py-3 px-3">Producto</th>
-                  <th class="py-3 px-3 text-center">Cant.</th>
-                  <th class="py-3 px-3">Pago</th>
-                  <th class="py-3 px-3 text-right">Total</th>
-                  <th class="py-3 px-3 text-right">Ganancia</th>
-                  <th class="py-3 px-3 text-center"></th>
-                </tr>
-              </thead>
-              <tbody id="sales-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
-            </table>
+          <div class="card-dark rounded-2xl p-5 lg:col-span-2">
+            <h2 class="text-base font-bold text-slate-200 mb-4">Gastos Registrados</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <th class="py-3 px-3">Fecha</th>
+                    <th class="py-3 px-3">Concepto</th>
+                    <th class="py-3 px-3">Categoría</th>
+                    <th class="py-3 px-3 text-right">Monto</th>
+                    <th class="py-3 px-3 text-center"></th>
+                  </tr>
+                </thead>
+                <tbody id="expenses-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- TAB 4: GASTOS OPERATIVOS -->
-    <section id="view-expenses" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="card-dark rounded-2xl p-5 h-fit">
-          <h2 class="text-base font-bold text-rose-400 mb-4">Registrar Gasto</h2>
-          <form onsubmit="registerExpense(event)" class="space-y-4">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Concepto / Detalle</label>
-              <input type="text" id="exp-desc" required placeholder="Ej: Publicidad Facebook Ads, Delivery..." class="w-full px-3 py-2 rounded-xl text-sm">
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Categoría</label>
-              <select id="exp-cat" class="w-full px-3 py-2 rounded-xl text-sm">
-                <option value="Publicidad">Publicidad / Marketplace</option>
-                <option value="Envíos / Delivery">Envíos / Delivery</option>
-                <option value="Empaque / Bolsas">Empaque / Bolsas</option>
-                <option value="Servicios / Otros">Servicios / Otros</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Monto (Gs.)</label>
-              <input type="number" id="exp-amount" min="1000" step="500" required placeholder="50000" class="w-full px-3 py-2 rounded-xl text-sm">
-            </div>
-            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-semibold py-2.5 rounded-xl text-sm transition">
-              Agregar Gasto
-            </button>
-          </form>
-        </div>
-
-        <div class="card-dark rounded-2xl p-5 lg:col-span-2">
-          <h2 class="text-base font-bold text-slate-200 mb-4">Gastos Registrados</h2>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
-                  <th class="py-3 px-3">Fecha</th>
-                  <th class="py-3 px-3">Concepto</th>
-                  <th class="py-3 px-3">Categoría</th>
-                  <th class="py-3 px-3 text-right">Monto</th>
-                  <th class="py-3 px-3 text-center"></th>
-                </tr>
-              </thead>
-              <tbody id="expenses-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
+    </main>
+  </div>
 
   <!-- MODAL EDITAR / AGREGAR PRODUCTO -->
   <div id="product-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-4 z-50">
@@ -344,8 +415,34 @@
     </div>
   </div>
 
+  <!-- MODAL CAMBIAR USUARIO / CONTRASEÑA -->
+  <div id="password-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-4 z-50">
+    <div class="card-dark rounded-2xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-sky-300">Credenciales de Acceso</h3>
+        <button onclick="closePasswordModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="changeCredentials(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nuevo Usuario</label>
+          <input type="text" id="new-user" required class="w-full px-3 py-2 rounded-xl text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nueva Contraseña</label>
+          <input type="password" id="new-pass" required minlength="4" class="w-full px-3 py-2 rounded-xl text-sm">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePasswordModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl gold-gradient text-slate-950 font-bold text-sm">Actualizar Clave</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY = 'baez_accesorios_pos_v1';
+    const STORAGE_KEY = 'baez_accesorios_pos_private_v1';
+    const AUTH_KEY = 'baez_accesorios_auth_v1';
+    const SESSION_KEY = 'baez_accesorios_session_active';
 
     const DEFAULT_DATA = {
       products: [
@@ -362,6 +459,128 @@
     let state = loadState();
     let chartInstance = null;
 
+    // --- SISTEMA DE AUTENTICACIÓN SHA-256 ---
+    async function hashString(str) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(str);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function getAuthConfig() {
+      try {
+        const raw = localStorage.getItem(AUTH_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function initAuth() {
+      const auth = getAuthConfig();
+      const isLogged = sessionStorage.getItem(SESSION_KEY) === 'true';
+
+      if (!auth) {
+        // Primera vez: pedir crear usuario y contraseña
+        document.getElementById('login-form').classList.add('hidden');
+        document.getElementById('setup-form').classList.remove('hidden');
+        document.getElementById('auth-subtitle').textContent = 'Configuración inicial de seguridad';
+        return;
+      }
+
+      if (isLogged) {
+        unlockApp(auth.username);
+      } else {
+        document.getElementById('login-form').classList.remove('hidden');
+        document.getElementById('setup-form').classList.add('hidden');
+        document.getElementById('login-user').value = auth.username || '';
+      }
+    }
+
+    async function handleSetup(e) {
+      e.preventDefault();
+      const user = document.getElementById('setup-user').value.trim();
+      const pass1 = document.getElementById('setup-pass').value;
+      const pass2 = document.getElementById('setup-pass2').value;
+      const errEl = document.getElementById('setup-error');
+
+      if (pass1 !== pass2) {
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+
+      const passHash = await hashString(user.toLowerCase() + ':' + pass1);
+      const authObj = { username: user, passHash };
+      localStorage.setItem(AUTH_KEY, JSON.stringify(authObj));
+      sessionStorage.setItem(SESSION_KEY, 'true');
+      unlockApp(user);
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const auth = getAuthConfig();
+      if (!auth) return;
+
+      const user = document.getElementById('login-user').value.trim();
+      const pass = document.getElementById('login-pass').value;
+      const errEl = document.getElementById('login-error');
+
+      const attemptHash = await hashString(user.toLowerCase() + ':' + pass);
+      if (user.toLowerCase() === auth.username.toLowerCase() && attemptHash === auth.passHash) {
+        errEl.classList.add('hidden');
+        sessionStorage.setItem(SESSION_KEY, 'true');
+        unlockApp(auth.username);
+      } else {
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function unlockApp(username) {
+      document.getElementById('auth-screen').classList.add('hidden');
+      const app = document.getElementById('app-container');
+      app.classList.remove('hidden');
+      app.classList.add('flex');
+      document.getElementById('active-user-label').textContent = 'Admin: ' + username;
+      renderAll();
+    }
+
+    function logout() {
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById('app-container').classList.add('hidden');
+      document.getElementById('app-container').classList.remove('flex');
+      document.getElementById('login-pass').value = '';
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    function openPasswordModal() {
+      const auth = getAuthConfig();
+      document.getElementById('new-user').value = auth ? auth.username : '';
+      document.getElementById('new-pass').value = '';
+      const modal = document.getElementById('password-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePasswordModal() {
+      const modal = document.getElementById('password-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function changeCredentials(e) {
+      e.preventDefault();
+      const user = document.getElementById('new-user').value.trim();
+      const pass = document.getElementById('new-pass').value;
+      const passHash = await hashString(user.toLowerCase() + ':' + pass);
+      localStorage.setItem(AUTH_KEY, JSON.stringify({ username: user, passHash }));
+      document.getElementById('active-user-label').textContent = 'Admin: ' + user;
+      closePasswordModal();
+      alert('Usuario y contraseña actualizados correctamente.');
+    }
+
+    // --- PERSISTENCIA DE DATOS ---
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -382,7 +601,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         setTimeout(() => {
-          statusEl.textContent = 'Guardado localmente ✓';
+          statusEl.textContent = 'Guardado automáticamente ✓';
           statusEl.className = 'text-emerald-400 font-medium';
         }, 250);
       } catch (e) {
@@ -693,7 +912,6 @@
       document.getElementById('kpi-expenses').textContent = formatGs(totalExpenses);
       document.getElementById('kpi-cogs').textContent = `Costo mercadería vendida: ${formatGs(totalCogs)}`;
 
-      // Alertas de stock
       const lowList = document.getElementById('low-stock-list');
       const alerts = state.products.filter(p => p.stock <= 2);
       if (alerts.length === 0) {
@@ -709,7 +927,6 @@
         `).join('');
       }
 
-      // Chart
       const ctx = document.getElementById('financeChart').getContext('2d');
       if (chartInstance) chartInstance.destroy();
       chartInstance = new Chart(ctx, {
@@ -754,10 +971,15 @@
     }
 
     function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const payload = {
+        auth: getAuthConfig(),
+        data: state,
+        exportedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'respaldo_baez_accesorios.json';
+      a.download = 'respaldo_privado_baez_accesorios.json';
       a.click();
     }
 
@@ -768,13 +990,41 @@
       reader.onload = function(evt) {
         try {
           const imported = JSON.parse(evt.target.result);
-          if (imported && Array.isArray(imported.products)) {
-            state = imported;
+          const dataObj = imported.data ? imported.data : imported;
+          if (dataObj && Array.isArray(dataObj.products)) {
+            state = dataObj;
+            if (imported.auth) {
+              localStorage.setItem(AUTH_KEY, JSON.stringify(imported.auth));
+            }
             saveState();
             alert('Respaldo restaurado correctamente.');
           }
         } catch (err) {
           alert('El archivo seleccionado no es un respaldo válido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function importBackupFromLogin(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const imported = JSON.parse(evt.target.result);
+          const dataObj = imported.data ? imported.data : imported;
+          if (dataObj && Array.isArray(dataObj.products)) {
+            state = dataObj;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            if (imported.auth) {
+              localStorage.setItem(AUTH_KEY, JSON.stringify(imported.auth));
+            }
+            initAuth();
+            alert('Respaldo cargado. Iniciá sesión con tu usuario y contraseña.');
+          }
+        } catch (err) {
+          alert('El archivo seleccionado no es válido.');
         }
       };
       reader.readAsText(file);
@@ -794,7 +1044,7 @@
       renderDashboard();
     }
 
-    renderAll();
+    initAuth();
   </script>
 </body>
 </html>

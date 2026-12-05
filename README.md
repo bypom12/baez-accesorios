@@ -1,21 +1,16 @@
-# Báez Accesorios — Sistema Web de Stock, Precios y Ganancias
+# Báez Accesorios — Sistema Privado de Stock, Precios y Ganancias
 
-Aplicación web autónoma diseñada para **Báez Accesorios** (Paraguay) con guardado automático en el navegador (`localStorage`) y respaldo exportable en JSON y CSV.
+Aplicación web con **pantalla de acceso protegido** (usuario y contraseña cifrada con SHA-256) y guardado automático en el navegador (`localStorage`).
 
-## Cómo abrir en Visual Studio Code
-1. Descomprimí la carpeta `baez-accesorios`.
-2. Abrí **Visual Studio Code** -> `Archivo > Abrir carpeta...` y seleccioná `baez-accesorios`.
-3. Hacé doble clic sobre `index.html` en tu explorador de archivos (o usá la extensión **Live Server** en VS Code) para ejecutarlo.
+## Cómo funciona la seguridad
+1. Al abrir el enlace por primera vez, el sistema te pedirá crear tu **Usuario** y **Contraseña privada**.
+2. Nadie podrá ver tus productos, costos, ventas ni ganancias sin iniciar sesión.
+3. Si abrís la web desde otro celular o computadora, usá el botón **Guardar Respaldo** (`.json`) para llevar tus datos y credenciales al otro equipo.
 
-## Cómo subir a GitHub Pages
-1. Creá un repositorio público llamado `baez-accesorios` en tu cuenta de GitHub.
-2. En la terminal de VS Code (`Ctrl + Ñ`), ejecutá:
-   ```bash
-   git init
-   git add .
-   git commit -m "Sistema web Baez Accesorios"
-   git branch -M main
-   git remote add origin https://github.com/TU-USUARIO/baez-accesorios.git
-   git push -u origin main
-   ```
-3. Entrá en **Settings > Pages** en GitHub, seleccioná la rama `main` y carpeta `/ (root)`, y guardá.
+## Cómo actualizar tu repositorio en GitHub desde VS Code
+Reemplazá el archivo `index.html` dentro de tu carpeta `baez-accesorios` y ejecutá en la terminal de VS Code:
+```bash
+git add .
+git commit -m "Agregando acceso privado con usuario y clave"
+git push
+```
